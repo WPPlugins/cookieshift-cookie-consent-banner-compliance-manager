@@ -81,7 +81,7 @@
 		}
 	})();
 	}
-	if (cfg.isConnected && cfg.hasAnalytics) {
+	if (cfg.isConnected) {
 	(function () {
 		var panel = document.getElementById("cookieshift-analytics-panel");
 		if (!panel) return;
@@ -96,6 +96,9 @@
 		var copyBtn = document.getElementById("cookieshift-copy-site-id");
 		var searchInput = document.getElementById("cookieshift-ledger-search");
 		var downloadBtn = document.getElementById("cookieshift-download-ledger");
+		var statusEl = document.getElementById("cookieshift-analytics-status");
+		var errorEl = document.getElementById("cookieshift-analytics-error");
+		var retryBtn = document.getElementById("cookieshift-analytics-retry");
 		var restUrl = cfg.restUrl;
 		var nonce = cfg.restNonce;
 		var busy = false;
@@ -307,12 +310,56 @@
 			applySearchFilter();
 		}
 
+		function todayCounts(data) {
+			var trends = data && Array.isArray(data.trends) ? data.trends : [];
+			var local = cfg.today || "";
+			var utc = cfg.todayUtc || "";
+			var row = null;
+			var utcRow = null;
+			trends.forEach(function (item) {
+				if (!item || !item.date) return;
+				if (local && item.date === local) row = item;
+				else if (utc && item.date === utc) utcRow = item;
+			});
+			row = row || utcRow;
+			if (!row) {
+				return { accepted: 0, rejected: 0, customized: 0, total: 0, rate: 0 };
+			}
+			var accepted = Number(row.accepted || 0);
+			var rejected = Number(row.rejected || 0);
+			var customized = Number(row.customized || 0);
+			var total = row.total != null ? Number(row.total) : accepted + rejected + customized;
+			return {
+				accepted: accepted,
+				rejected: rejected,
+				customized: customized,
+				total: total,
+				rate: total > 0 ? Math.round((accepted / total) * 100) : 0
+			};
+		}
+
+		function showLoadError() {
+			if (statusEl) statusEl.hidden = true;
+			if (errorEl) errorEl.hidden = false;
+			if (pill) {
+				pill.textContent = t("syncError", "Sync error");
+				pill.classList.add("is-error");
+				pill.classList.remove("is-syncing");
+			}
+		}
+
+		function hideLoadError() {
+			if (statusEl) statusEl.hidden = true;
+			if (errorEl) errorEl.hidden = true;
+		}
+
 		function applyPayload(data) {
-			if (!data || !data.success) return;
-			setMetric("accepted", String(data.accepted || 0));
-			setMetric("rejected", String(data.rejected || 0));
-			setMetric("customized", String(data.customized || 0));
-			setMetric("consentRate", String(data.consentRate || 0) + "%");
+			if (!data || !data.success || data.error) return;
+			var today = todayCounts(data);
+			setMetric("accepted", String(today.accepted));
+			setMetric("rejected", String(today.rejected));
+			setMetric("customized", String(today.customized));
+			setMetric("consentRate", String(today.rate) + "%");
 			setTrend("acceptedTrend", data.acceptedTrend);
 			setTrend("rejectedTrend", data.rejectedTrend);
 			setTrend("customTrend", data.customTrend);
@@ -328,6 +375,10 @@
 			}
 			var visitors = data.visitors && data.visitors.uniqueLast30Days != null ? data.visitors.uniqueLast30Days : 0;
 			setMetric("visitors", String(visitors));
+			var cookieEl = document.querySelector('[data-metric="cookieCount"]');
+			if (cookieEl && scan.cookiesDetected != null) {
+				cookieEl.textContent = String(scan.cookiesDetected) + " " + t("detected", "detected");
+			}
 			var updated = document.querySelector('[data-metric="lastUpdated"]');
 			if (updated) {
 				updated.textContent = t("updated", "Updated:") + " " + fmtIso(data.lastUpdated);
@@ -335,6 +386,7 @@
 			renderTrends(data.trends || []);
 			renderDonut();
 			renderScanRing();
+			hideLoadError();
 			if (pill) {
 				pill.textContent = t("liveSync", "Live sync");
 				pill.classList.remove("is-syncing", "is-error");
@@ -342,38 +394,39 @@
 		}
 
 		function refreshAnalytics() {
-			if (busy) return;
+			if (busy || !restUrl) return;
 			busy = true;
 			if (pill) {
 				pill.textContent = t("syncing", "Syncing…");
 				pill.classList.add("is-syncing");
 				pill.classList.remove("is-error");
 			}
-			fetch(restUrl, {
+			var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+			var timer = window.setTimeout(function () {
+				if (controller) controller.abort();
+			}, 8000);
+			var request = {
 				credentials: "same-origin",
 				cache: "no-store",
 				headers: { "X-WP-Nonce": nonce, Accept: "application/json" }
-			})
+			};
+			if (controller) request.signal = controller.signal;
+			fetch(restUrl, request)
 				.then(function (res) { return res.json().then(function (json) { return { ok: res.ok, json: json }; }); })
 				.then(function (out) {
-					if (out.ok && out.json && out.json.success) {
+					if (out.ok && out.json && out.json.success && !out.json.error) {
 						applyPayload(out.json);
 						return;
 					}
-					if (pill) {
-						pill.textContent = t("syncError", "Sync error");
-						pill.classList.add("is-error");
-						pill.classList.remove("is-syncing");
-					}
+					showLoadError();
 				})
 				.catch(function () {
-					if (pill) {
-						pill.textContent = t("syncError", "Sync error");
-						pill.classList.add("is-error");
-						pill.classList.remove("is-syncing");
-					}
+					showLoadError();
 				})
-				.finally(function () { busy = false; });
+				.finally(function () {
+					window.clearTimeout(timer);
+					busy = false;
+				});
 		}
 
 		if (copyBtn && siteIdEl && navigator.clipboard) {
@@ -389,10 +442,14 @@
 		if (searchInput) searchInput.addEventListener("input", applySearchFilter);
 		if (downloadBtn) downloadBtn.addEventListener("click", downloadLedger);
 		if (btn) btn.addEventListener("click", refreshAnalytics);
-		renderTrendChart(readTrendRowsFromDom());
-		renderDonut();
-		renderScanRing();
+		if (retryBtn) retryBtn.addEventListener("click", refreshAnalytics);
+		if (cfg.hasAnalytics) {
+			renderTrendChart(readTrendRowsFromDom());
+			renderDonut();
+			renderScanRing();
+		}
 		applySearchFilter();
+		refreshAnalytics();
 		window.setInterval(refreshAnalytics, 60000);
 	})();
 	}

@@ -3,7 +3,7 @@
  * Plugin Name: CookieShift – Cookie Consent Banner & Compliance Manager
  * Plugin URI: https://cookieshift.com/
  * Description: Cookie consent banner and compliance manager for WordPress — customizable banners, script control, scanning, and consent analytics.
- * Version: 1.0.0
+ * Version: 2.0.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: CookieShift
@@ -19,8 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'COOKIESHIFT_VERSION', '1.0.0' );
+define( 'COOKIESHIFT_VERSION', '2.0.0' );
 define( 'COOKIESHIFT_PLUGIN_FILE', __FILE__ );
+define( 'COOKIESHIFT_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 define( 'COOKIESHIFT_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'COOKIESHIFT_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'COOKIESHIFT_OPTION_TOKEN', 'cookieshift_token' );
@@ -49,6 +50,8 @@ if ( ! defined( 'COOKIESHIFT_EMBED_ORIGIN' ) ) {
 }
 
 require_once COOKIESHIFT_PLUGIN_DIR . 'includes/admin-dashboard-view.php';
+require_once COOKIESHIFT_PLUGIN_DIR . 'includes/admin-prompts.php';
+require_once COOKIESHIFT_PLUGIN_DIR . 'includes/admin-plan-locks.php';
 
 /**
  * One-time flag: redirect to the CookieShift admin dashboard after plugin activation.
@@ -749,6 +752,7 @@ function cookieshift_ajax_module_sync() {
 			$code > 0 ? $code : 500
 		);
 	}
+	cookieshift_capture_connection_entitlements( $json );
 	wp_send_json_success( $json );
 }
 add_action( 'wp_ajax_cookieshift_module_sync', 'cookieshift_ajax_module_sync' );
@@ -804,6 +808,14 @@ function cookieshift_enqueue_admin_analytics_assets( $hook_suffix ) {
 		true
 	);
 	wp_enqueue_script( 'cookieshift-admin-dashboard' );
+	wp_register_script(
+		'cookieshift-admin-consent-setup',
+		plugins_url( 'assets/admin-consent-setup.js', COOKIESHIFT_PLUGIN_FILE ),
+		array( 'cookieshift-admin-tabs' ),
+		COOKIESHIFT_VERSION,
+		true
+	);
+	wp_enqueue_script( 'cookieshift-admin-consent-setup' );
 }
 add_action( 'admin_enqueue_scripts', 'cookieshift_enqueue_admin_analytics_assets' );
 
@@ -867,6 +879,7 @@ function cookieshift_fetch_module_status( $site_id ) {
 	if ( 200 !== $code || ! is_array( $json ) ) {
 		return null;
 	}
+	cookieshift_capture_connection_entitlements( $json );
 	if ( ! empty( $json['workspaceName'] ) ) {
 		update_option( COOKIESHIFT_OPTION_WORKSPACE_NAME, sanitize_text_field( (string) $json['workspaceName'] ), false );
 	}
@@ -877,7 +890,74 @@ function cookieshift_fetch_module_status( $site_id ) {
 }
 
 /**
+ * Transient key for the last successful analytics payload.
+ *
+ * @param string $site_id Site UUID.
+ * @return string
+ */
+function cookieshift_analytics_cache_key( $site_id ) {
+	return 'cookieshift_an_' . md5( (string) $site_id );
+}
+
+/**
+ * Today's counts from the trend series. Rate uses this same row, not the all-time rate.
+ *
+ * @param array<string, mixed>|null $analytics Analytics payload.
+ * @return array{accepted: int, rejected: int, customized: int, total: int, rate: int, found: bool}
+ */
+function cookieshift_analytics_today( $analytics ) {
+	$empty = array(
+		'accepted'   => 0,
+		'rejected'   => 0,
+		'customized' => 0,
+		'total'      => 0,
+		'rate'       => 0,
+		'found'      => false,
+	);
+	if ( ! is_array( $analytics ) ) {
+		return $empty;
+	}
+	$local = wp_date( 'Y-m-d' );
+	$utc   = gmdate( 'Y-m-d' );
+	$row   = null;
+	$utc_row = null;
+	$trends  = isset( $analytics['trends'] ) && is_array( $analytics['trends'] ) ? $analytics['trends'] : array();
+	foreach ( $trends as $item ) {
+		if ( ! is_array( $item ) ) {
+			continue;
+		}
+		$date = (string) ( $item['date'] ?? '' );
+		if ( $date === $local ) {
+			$row = $item;
+			break;
+		}
+		if ( $date === $utc ) {
+			$utc_row = $item;
+		}
+	}
+	if ( ! is_array( $row ) ) {
+		$row = $utc_row;
+	}
+	if ( ! is_array( $row ) ) {
+		return $empty;
+	}
+	$accepted   = (int) ( $row['accepted'] ?? 0 );
+	$rejected   = (int) ( $row['rejected'] ?? 0 );
+	$customized = (int) ( $row['customized'] ?? 0 );
+	$total      = isset( $row['total'] ) ? (int) $row['total'] : ( $accepted + $rejected + $customized );
+	return array(
+		'accepted'   => $accepted,
+		'rejected'   => $rejected,
+		'customized' => $customized,
+		'total'      => $total,
+		'rate'       => $total > 0 ? (int) round( ( $accepted / $total ) * 100 ) : 0,
+		'found'      => true,
+	);
+}
+
+/**
  * Fetch consent analytics from CookieShift API.
+ * A timeout or error never becomes a zeroed payload.
  *
  * @param string $site_id Site UUID.
  * @return array<string, mixed>|null
@@ -887,31 +967,33 @@ function cookieshift_fetch_plugin_analytics( $site_id ) {
 	if ( '' === $site_id ) {
 		return null;
 	}
-	$origin   = untrailingslashit( (string) apply_filters( 'cookieshift_embed_origin', COOKIESHIFT_EMBED_ORIGIN ) );
-	$url      = $origin . '/api/plugin/analytics/' . rawurlencode( $site_id ) . '?days=7';
-	$response = wp_remote_get(
+	$cache_key = cookieshift_analytics_cache_key( $site_id );
+	$cached    = get_transient( $cache_key );
+	$cached    = ( is_array( $cached ) && ! empty( $cached['success'] ) ) ? $cached : null;
+	$origin    = untrailingslashit( (string) apply_filters( 'cookieshift_embed_origin', COOKIESHIFT_EMBED_ORIGIN ) );
+	$url       = $origin . '/api/plugin/analytics/' . rawurlencode( $site_id ) . '?days=7';
+	$response  = wp_remote_get(
 		$url,
 		array(
-			'timeout' => 12,
+			'timeout' => 8,
 			'headers' => cookieshift_plugin_api_headers(),
 		)
 	);
-	if ( is_wp_error( $response ) ) {
+	$failed = is_wp_error( $response );
+	$code   = $failed ? 0 : (int) wp_remote_retrieve_response_code( $response );
+	$json   = $failed ? null : json_decode( (string) wp_remote_retrieve_body( $response ), true );
+	if ( $failed || 200 !== $code || ! is_array( $json ) || empty( $json['success'] ) || ! isset( $json['accepted'] ) ) {
+		if ( is_array( $cached ) ) {
+			$cached['cached'] = true;
+			return $cached;
+		}
 		return array(
-			'error' => $response->get_error_message(),
+			'error' => __( 'Unable to load, retry', 'cookieshift-consent-management' ),
+			'code'  => 401 === $code ? 401 : 502,
 		);
 	}
-	$code = (int) wp_remote_retrieve_response_code( $response );
-	$body = (string) wp_remote_retrieve_body( $response );
-	$json = json_decode( $body, true );
-	if ( 200 !== $code || ! is_array( $json ) ) {
-		return array(
-			'error' => 401 === $code
-				? __( 'Plugin token rejected. Reconnect from CookieShift dashboard.', 'cookieshift-consent-management' )
-				: __( 'Unable to load analytics from CookieShift.', 'cookieshift-consent-management' ),
-			'code'  => $code,
-		);
-	}
+	set_transient( $cache_key, $json, 5 * MINUTE_IN_SECONDS );
+	cookieshift_note_consent_activity( $json );
 	return $json;
 }
 
@@ -1094,13 +1176,14 @@ function cookieshift_render_admin_page() {
 	if ( '' === $connected_at && is_array( $module_status ) && ! empty( $module_status['connectedAt'] ) ) {
 		$connected_at = (string) $module_status['connectedAt'];
 	}
-	$last_sync_at   = is_array( $module_status ) && ! empty( $module_status['lastSyncAt'] ) ? (string) $module_status['lastSyncAt'] : '';
-	$analytics      = $is_connected ? cookieshift_fetch_plugin_analytics( $site_id ) : null;
-	$analytics_err  = is_array( $analytics ) && ! empty( $analytics['error'] ) ? (string) $analytics['error'] : '';
-	$has_analytics  = $is_connected && is_array( $analytics ) && empty( $analytics['error'] ) && ! empty( $analytics['success'] );
+	$last_sync_at  = is_array( $module_status ) && ! empty( $module_status['lastSyncAt'] ) ? (string) $module_status['lastSyncAt'] : '';
+	$cached        = $is_connected ? get_transient( cookieshift_analytics_cache_key( $site_id ) ) : null;
+	$analytics     = ( is_array( $cached ) && ! empty( $cached['success'] ) && ! isset( $cached['error'] ) ) ? $cached : null;
+	$analytics_err = '';
+	$has_analytics = $is_connected && is_array( $analytics );
 	$dashboard_url  = cookieshift_hosted_app_url( '/dashboard', $site_id );
 	$disconnect_url = esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=cookieshift_disconnect' ), 'cookieshift_disconnect' ) );
-	$pricing_url    = esc_url( 'https://cookieshift.com/pricing' );
+	$pricing_url    = esc_url( 'https://cookieshift.com/pricing/?utm_source=wordpress&utm_medium=plugin&utm_campaign=pro_feature' );
 	$docs_url       = esc_url( 'https://cookieshift.com/docs' );
 	$support_url    = esc_url( 'https://cookieshift.com/help' );
 	$privacy_url    = esc_url( 'https://cookieshift.com/legal/privacy' );
@@ -1159,6 +1242,8 @@ function cookieshift_render_admin_page() {
 			'restNonce'    => wp_create_nonce( 'wp_rest' ),
 			'isConnected'  => (bool) $is_connected,
 			'hasAnalytics' => (bool) $has_analytics,
+			'today'        => wp_date( 'Y-m-d' ),
+			'todayUtc'     => gmdate( 'Y-m-d' ),
 			'i18n'         => array(
 				'rate'            => __( 'Rate', 'cookieshift-consent-management' ),
 				'noConsentEvents' => __( 'No consent events yet. Accept or reject cookies on your public site to populate analytics.', 'cookieshift-consent-management' ),
@@ -1173,6 +1258,25 @@ function cookieshift_render_admin_page() {
 		wp_add_inline_script(
 			'cookieshift-admin-dashboard',
 			'window.cookieshiftAdmin = ' . $cookieshift_admin_js . ';',
+			'before'
+		);
+	}
+	$cookieshift_consent_js = wp_json_encode(
+		array(
+			'restUrl'     => esc_url_raw( rest_url( 'cookieshift/v1/banner-config' ) ),
+			'restNonce'   => wp_create_nonce( 'wp_rest' ),
+			'isConnected' => (bool) $is_connected,
+			'planLocks'   => array(
+				'locked'     => ! cookieshift_banner_pro_unlocked(),
+				'plansTab'   => 'go-pro',
+				'pricingUrl' => 'https://cookieshift.com/pricing/?utm_source=wordpress&utm_medium=plugin&utm_campaign=pro_feature',
+			),
+		)
+	);
+	if ( false !== $cookieshift_consent_js ) {
+		wp_add_inline_script(
+			'cookieshift-admin-consent-setup',
+			'window.cookieshiftConsentSetup = ' . $cookieshift_consent_js . ';',
 			'before'
 		);
 	}
@@ -1228,6 +1332,90 @@ function cookieshift_disconnect() {
 add_action( 'admin_post_cookieshift_disconnect', 'cookieshift_disconnect' );
 
 /**
+ * Normalize a locale/language tag to a CookieShift banner locale code.
+ *
+ * @param mixed $raw Raw locale (e.g. fr_FR, fr-FR, fr).
+ * @return string Normalized code or empty string.
+ */
+function cookieshift_normalize_banner_locale( $raw ) {
+	$s = strtolower( str_replace( '_', '-', trim( (string) $raw ) ) );
+	if ( '' === $s || 'auto' === $s || 'default' === $s ) {
+		return '';
+	}
+	// Keep CookieShift regional catalog codes; otherwise use the ISO language base (fr_FR → fr).
+	$known_regional = array( 'zh-tw', 'pt-br', 'es-mx', 'es-ar', 'fr-ca' );
+	if ( in_array( $s, $known_regional, true ) ) {
+		return $s;
+	}
+	if ( preg_match( '/^[a-z]{2}$/', $s ) ) {
+		return $s;
+	}
+	$parts = explode( '-', $s );
+	$base  = isset( $parts[0] ) ? $parts[0] : '';
+	return preg_match( '/^[a-z]{2}$/', $base ) ? $base : '';
+}
+
+/**
+ * Resolve the active WordPress/site language for CookieShift banner content.
+ * Prefers Polylang / WPML when present, otherwise the current WP locale.
+ *
+ * @return string Normalized locale code (e.g. fr), or empty to keep CookieShift defaults.
+ */
+function cookieshift_resolve_active_site_locale() {
+	$raw = '';
+	if ( function_exists( 'pll_current_language' ) ) {
+		$pll = pll_current_language( 'slug' );
+		if ( is_string( $pll ) && '' !== $pll ) {
+			$raw = $pll;
+		}
+	}
+	if ( '' === $raw ) {
+		$wpml = apply_filters( 'wpml_current_language', null );
+		if ( is_string( $wpml ) && '' !== $wpml && 'all' !== $wpml ) {
+			$raw = $wpml;
+		}
+	}
+	if ( '' === $raw && defined( 'ICL_LANGUAGE_CODE' ) ) {
+		$icl = ICL_LANGUAGE_CODE;
+		if ( is_string( $icl ) && '' !== $icl && 'all' !== $icl ) {
+			$raw = $icl;
+		}
+	}
+	if ( '' === $raw ) {
+		$raw = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
+	}
+	$normalized = cookieshift_normalize_banner_locale( $raw );
+	/**
+	 * Filter the active site locale seeded into CookieShift's locale override.
+	 *
+	 * @param string $normalized Normalized banner locale (e.g. fr).
+	 * @param string $raw        Raw detected locale/language code.
+	 */
+	return (string) apply_filters( 'cookieshift_active_site_locale', $normalized, $raw );
+}
+
+/**
+ * Inline JS that seeds cmp.js's existing locale override (localStorage key cookieshift:locale:{siteId}).
+ * Falls back to document.documentElement.lang when PHP could not resolve a locale.
+ *
+ * @param string $site_id CookieShift site id.
+ * @return string
+ */
+function cookieshift_frontend_locale_bootstrap_js( $site_id ) {
+	$site_id = trim( (string) $site_id );
+	if ( '' === $site_id ) {
+		return '';
+	}
+	$locale  = cookieshift_resolve_active_site_locale();
+	$site_js = wp_json_encode( $site_id );
+	$loc_js  = wp_json_encode( $locale );
+	if ( false === $site_js || false === $loc_js ) {
+		return '';
+	}
+	return '(function(){var siteId=' . $site_js . ';var fromCms=' . $loc_js . ';function norm(raw){var s=String(raw||"").trim().toLowerCase().replace(/_/g,"-");if(!s||s==="auto"||s==="default")return"";var regional=["zh-tw","pt-br","es-mx","es-ar","fr-ca"];if(regional.indexOf(s)>=0)return s;if(/^[a-z]{2}$/.test(s))return s;var b=s.split("-")[0];return /^[a-z]{2}$/.test(b)?b:"";}var code=norm(fromCms);if(!code){try{code=norm(document.documentElement&&document.documentElement.lang);}catch(e){code="";}}if(!siteId||!code)return;try{localStorage.setItem("cookieshift:locale:"+siteId,code);}catch(e){}})();';
+}
+
+/**
  * Legacy: banner.js only (UI, limited third-party blocking). Use only when filter disables CMP.
  *
  * @return void
@@ -1238,6 +1426,14 @@ function cookieshift_enqueue_frontend_banner_only() {
 	$src     = $origin . '/banner.js?v=' . rawurlencode( COOKIESHIFT_VERSION );
 	wp_register_script( 'cookieshift-banner', $src, array(), COOKIESHIFT_VERSION, false );
 	wp_enqueue_script( 'cookieshift-banner' );
+	$locale_js = cookieshift_frontend_locale_bootstrap_js( $site_id );
+	if ( '' !== $locale_js ) {
+		wp_add_inline_script( 'cookieshift-banner', $locale_js, 'before' );
+	}
+	$pro_lock_js = cookieshift_frontend_pro_lock_js();
+	if ( '' !== $pro_lock_js ) {
+		wp_add_inline_script( 'cookieshift-banner', $pro_lock_js, 'before' );
+	}
 	if ( '' !== $site_id ) {
 		wp_script_add_data( 'cookieshift-banner', 'cookieshift_site_id', $site_id );
 	}
@@ -1266,6 +1462,14 @@ function cookieshift_enqueue_frontend_cmp_script() {
 	$debug  = ( defined( 'WP_DEBUG' ) && WP_DEBUG );
 	wp_register_script( 'cookieshift-cmp', $cmp, array(), COOKIESHIFT_VERSION, false );
 	wp_enqueue_script( 'cookieshift-cmp' );
+	$locale_js = cookieshift_frontend_locale_bootstrap_js( $site_id );
+	if ( '' !== $locale_js ) {
+		wp_add_inline_script( 'cookieshift-cmp', $locale_js, 'before' );
+	}
+	$pro_lock_js = cookieshift_frontend_pro_lock_js();
+	if ( '' !== $pro_lock_js ) {
+		wp_add_inline_script( 'cookieshift-cmp', $pro_lock_js, 'before' );
+	}
 	wp_script_add_data( 'cookieshift-cmp', 'strategy', 'defer' );
 	if ( '' !== $site_id ) {
 		wp_script_add_data( 'cookieshift-cmp', 'cookieshift_site_id', $site_id );
@@ -1372,6 +1576,26 @@ function cookieshift_register_plugin_rest_routes() {
 			},
 		)
 	);
+	register_rest_route(
+		'cookieshift/v1',
+		'/banner-config',
+		array(
+			array(
+				'methods'             => 'GET',
+				'callback'            => 'cookieshift_rest_banner_config_read',
+				'permission_callback' => function () {
+					return current_user_can( 'manage_options' );
+				},
+			),
+			array(
+				'methods'             => 'POST',
+				'callback'            => 'cookieshift_rest_banner_config_save',
+				'permission_callback' => function () {
+					return current_user_can( 'manage_options' );
+				},
+			),
+		)
+	);
 }
 add_action( 'rest_api_init', 'cookieshift_register_plugin_rest_routes' );
 
@@ -1470,6 +1694,140 @@ function cookieshift_rest_analytics_callback( $request ) { // phpcs:ignore Gener
 		);
 	}
 	return new WP_REST_Response( $data, 200 );
+}
+
+/**
+ * Upstream WordPress banner-config URL for the stored site only.
+ *
+ * @return string
+ */
+function cookieshift_banner_config_upstream_url() {
+	$site_id = trim( (string) get_option( COOKIESHIFT_OPTION_SITE_ID, '' ) );
+	$origin  = untrailingslashit( (string) apply_filters( 'cookieshift_embed_origin', COOKIESHIFT_EMBED_ORIGIN ) );
+	if ( '' === $site_id ) {
+		return '';
+	}
+	return $origin . '/api/wordpress/banner-config/' . rawurlencode( $site_id );
+}
+
+/**
+ * Proxy a CookieShift banner-config response into the WordPress REST API.
+ * The browser never supplies the site id or module token.
+ *
+ * @param array|WP_Error $response HTTP response.
+ * @return WP_REST_Response
+ */
+function cookieshift_proxy_banner_config_response( $response ) {
+	if ( is_wp_error( $response ) ) {
+		return new WP_REST_Response(
+			array(
+				'success' => false,
+				'message' => $response->get_error_message(),
+			),
+			502
+		);
+	}
+	$code = (int) wp_remote_retrieve_response_code( $response );
+	$body = (string) wp_remote_retrieve_body( $response );
+	$json = json_decode( $body, true );
+	if ( ! is_array( $json ) ) {
+		return new WP_REST_Response(
+			array(
+				'success' => false,
+				'message' => __( 'CookieShift returned an unexpected response.', 'cookieshift-consent-management' ),
+			),
+			502
+		);
+	}
+	$status = ( $code >= 200 && $code < 300 ) ? 200 : ( ( $code >= 400 && $code <= 599 ) ? $code : 502 );
+	if ( $status >= 200 && $status < 300 ) {
+		cookieshift_capture_connection_entitlements( $json );
+		$json = cookieshift_apply_pro_locks_to_config_body( $json );
+	}
+	return new WP_REST_Response( $json, $status );
+}
+
+/**
+ * REST: GET /wp-json/cookieshift/v1/banner-config
+ *
+ * @param WP_REST_Request $request Request.
+ * @return WP_REST_Response
+ */
+function cookieshift_rest_banner_config_read( $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
+	unset( $request );
+	if ( '1' !== (string) get_option( COOKIESHIFT_OPTION_CONNECTED, '0' ) ) {
+		return new WP_REST_Response(
+			array(
+				'success' => false,
+				'message' => __( 'Site is not connected to CookieShift.', 'cookieshift-consent-management' ),
+			),
+			400
+		);
+	}
+	$url = cookieshift_banner_config_upstream_url();
+	if ( '' === $url ) {
+		return new WP_REST_Response(
+			array(
+				'success' => false,
+				'message' => __( 'Site is not connected to CookieShift.', 'cookieshift-consent-management' ),
+			),
+			400
+		);
+	}
+	$response = wp_remote_get(
+		$url,
+		array(
+			'timeout' => 15,
+			'headers' => cookieshift_plugin_api_headers(),
+		)
+	);
+	return cookieshift_proxy_banner_config_response( $response );
+}
+
+/**
+ * REST: POST /wp-json/cookieshift/v1/banner-config
+ * Forwards the editor payload. Site id stays the stored option.
+ *
+ * @param WP_REST_Request $request Request.
+ * @return WP_REST_Response
+ */
+function cookieshift_rest_banner_config_save( $request ) {
+	if ( '1' !== (string) get_option( COOKIESHIFT_OPTION_CONNECTED, '0' ) ) {
+		return new WP_REST_Response(
+			array(
+				'success' => false,
+				'message' => __( 'Site is not connected to CookieShift.', 'cookieshift-consent-management' ),
+			),
+			400
+		);
+	}
+	$url = cookieshift_banner_config_upstream_url();
+	if ( '' === $url ) {
+		return new WP_REST_Response(
+			array(
+				'success' => false,
+				'message' => __( 'Site is not connected to CookieShift.', 'cookieshift-consent-management' ),
+			),
+			400
+		);
+	}
+	$params = $request->get_json_params();
+	if ( ! is_array( $params ) ) {
+		$params = array();
+	}
+	unset( $params['siteId'], $params['site_id'], $params['configVersion'] );
+	$params                  = cookieshift_apply_pro_locks_to_config_body( $params );
+	$headers                 = cookieshift_plugin_api_headers();
+	$headers['Content-Type'] = 'application/json';
+	$response                = wp_remote_post(
+		$url,
+		array(
+			'timeout' => 20,
+			'headers' => $headers,
+			'body'    => wp_json_encode( $params ),
+		)
+	);
+	return cookieshift_proxy_banner_config_response( $response );
 }
 
 /**

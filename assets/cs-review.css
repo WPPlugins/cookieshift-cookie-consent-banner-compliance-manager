@@ -1,0 +1,47 @@
+.cs-review {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+	background: rgba(15, 23, 42, 0.45);
+}
+.cs-review[hidden] { display: none; }
+.cs-review-dialog {
+	width: min(440px, 100%);
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	padding: 20px;
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+.cs-review-title { margin: 0 0 8px; font-size: 16px; }
+.cs-review-copy { margin: 0 0 16px; }
+.cs-review-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cs-review-strip {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin: 0 0 12px;
+	padding: 8px 12px;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	background: #fff;
+	font-size: 13px;
+}
+.cs-review-strip[hidden] { display: none; }
+.cs-review-strip__text { margin: 0; }
+.cs-review-strip__actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.cs-review-strip__rate { font-weight: 600; }
+.cs-review-strip__later,
+.cs-review-strip__close {
+	border: 0;
+	background: transparent;
+	padding: 0;
+	font: inherit;
+	color: #6b7280;
+	cursor: pointer;
+}

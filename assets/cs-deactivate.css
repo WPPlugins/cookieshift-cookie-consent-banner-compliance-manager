@@ -1,0 +1,26 @@
+.cs-deactivate {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+	background: rgba(15, 23, 42, 0.45);
+}
+.cs-deactivate[hidden] { display: none; }
+.cs-deactivate-dialog {
+	width: min(480px, 100%);
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	padding: 20px;
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+.cs-deactivate-title { margin: 0 0 12px; font-size: 16px; }
+.cs-deactivate-options { display: grid; gap: 8px; margin: 0 0 12px; }
+.cs-deactivate-option { display: flex; gap: 8px; align-items: flex-start; }
+.cs-deactivate-note { display: block; margin: 0 0 12px; }
+.cs-deactivate-note[hidden] { display: none; }
+.cs-deactivate-text { width: 100%; }
+.cs-deactivate-actions { display: flex; gap: 8px; justify-content: flex-end; }

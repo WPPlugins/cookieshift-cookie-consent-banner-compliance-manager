@@ -10,11 +10,12 @@
 	var buttons = Array.prototype.slice.call(tabList.querySelectorAll(".cs-tabs__btn"));
 	var panels = Array.prototype.slice.call(document.querySelectorAll("[data-tab-panel]"));
 	var defaultTab = "dashboard";
-	var validTabs = ["dashboard", "consent-log", "go-pro", "site-details"];
+	var validTabs = ["dashboard", "consent-log", "consent-setup", "go-pro", "site-details"];
 
 	function tabFromHash() {
 		var hash = String(window.location.hash || "").replace(/^#/, "");
-		return validTabs.indexOf(hash) !== -1 ? hash : defaultTab;
+		var base = hash.split("/")[0];
+		return validTabs.indexOf(base) !== -1 ? base : defaultTab;
 	}
 
 	function setActiveTab(tabId, pushState) {
