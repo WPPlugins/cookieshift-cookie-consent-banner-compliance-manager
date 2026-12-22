@@ -93,13 +93,13 @@ function cookieshift_update_review_prompt_state( $status, $snooze_until = 0 ) {
  */
 function cookieshift_deactivation_reasons() {
 	return array(
-		'no_longer_needed' => __( 'I no longer need a cookie consent plugin', 'cookieshift-consent-management' ),
-		'technical_issues' => __( 'I had technical issues', 'cookieshift-consent-management' ),
-		'difficult'        => __( 'CookieShift is difficult to configure', 'cookieshift-consent-management' ),
-		'another_plugin'   => __( 'I found another plugin', 'cookieshift-consent-management' ),
-		'missing_feature'  => __( 'CookieShift is missing a feature I need', 'cookieshift-consent-management' ),
-		'temporary'        => __( 'I am temporarily disabling it', 'cookieshift-consent-management' ),
-		'other'            => __( 'Other', 'cookieshift-consent-management' ),
+		'no_longer_needed' => __( 'I no longer need a cookie consent plugin', 'cookieshift-cookie-consent-banner-compliance-manager' ),
+		'technical_issues' => __( 'I had technical issues', 'cookieshift-cookie-consent-banner-compliance-manager' ),
+		'difficult'        => __( 'CookieShift is difficult to configure', 'cookieshift-cookie-consent-banner-compliance-manager' ),
+		'another_plugin'   => __( 'I found another plugin', 'cookieshift-cookie-consent-banner-compliance-manager' ),
+		'missing_feature'  => __( 'CookieShift is missing a feature I need', 'cookieshift-cookie-consent-banner-compliance-manager' ),
+		'temporary'        => __( 'I am temporarily disabling it', 'cookieshift-cookie-consent-banner-compliance-manager' ),
+		'other'            => __( 'Other', 'cookieshift-cookie-consent-banner-compliance-manager' ),
 	);
 }
 
@@ -149,7 +149,7 @@ function cookieshift_print_deactivation_modal() {
 	?>
 	<div class="cs-deactivate" id="cs-deactivate" hidden>
 		<div class="cs-deactivate-dialog" role="dialog" aria-modal="true" aria-labelledby="cs-deactivate-title">
-			<h2 class="cs-deactivate-title" id="cs-deactivate-title"><?php esc_html_e( 'Why are you deactivating CookieShift?', 'cookieshift-consent-management' ); ?></h2>
+			<h2 class="cs-deactivate-title" id="cs-deactivate-title"><?php esc_html_e( 'Why are you deactivating CookieShift?', 'cookieshift-cookie-consent-banner-compliance-manager' ); ?></h2>
 			<form class="cs-deactivate-form" id="cs-deactivate-form">
 				<div class="cs-deactivate-options">
 					<?php foreach ( $reasons as $value => $label ) : ?>
@@ -160,13 +160,13 @@ function cookieshift_print_deactivation_modal() {
 					<?php endforeach; ?>
 				</div>
 				<label class="cs-deactivate-note" id="cs-deactivate-note" hidden>
-					<span class="screen-reader-text"><?php esc_html_e( 'Optional feedback', 'cookieshift-consent-management' ); ?></span>
-					<textarea class="cs-deactivate-text" name="cs_deactivate_message" rows="3" maxlength="1000" placeholder="<?php esc_attr_e( 'Optional details', 'cookieshift-consent-management' ); ?>"></textarea>
+					<span class="screen-reader-text"><?php esc_html_e( 'Optional feedback', 'cookieshift-cookie-consent-banner-compliance-manager' ); ?></span>
+					<textarea class="cs-deactivate-text" name="cs_deactivate_message" rows="3" maxlength="1000" placeholder="<?php esc_attr_e( 'Optional details', 'cookieshift-cookie-consent-banner-compliance-manager' ); ?>"></textarea>
 				</label>
 				<div class="cs-deactivate-actions">
-					<button type="submit" class="button button-primary"><?php esc_html_e( 'Deactivate Plugin', 'cookieshift-consent-management' ); ?></button>
-					<button type="button" class="button" data-cs-deactivate-skip="1"><?php esc_html_e( 'Skip', 'cookieshift-consent-management' ); ?></button>
-					<button type="button" class="button" data-cs-deactivate-cancel="1"><?php esc_html_e( 'Cancel', 'cookieshift-consent-management' ); ?></button>
+					<button type="submit" class="button button-primary"><?php esc_html_e( 'Deactivate Plugin', 'cookieshift-cookie-consent-banner-compliance-manager' ); ?></button>
+					<button type="button" class="button" data-cs-deactivate-skip="1"><?php esc_html_e( 'Skip', 'cookieshift-cookie-consent-banner-compliance-manager' ); ?></button>
+					<button type="button" class="button" data-cs-deactivate-cancel="1"><?php esc_html_e( 'Cancel', 'cookieshift-cookie-consent-banner-compliance-manager' ); ?></button>
 				</div>
 			</form>
 		</div>
@@ -261,11 +261,11 @@ function cookieshift_render_rating_popup() {
 	?>
 	<div class="cs-review" id="cs-review" role="presentation">
 		<div class="cs-review-dialog" role="dialog" aria-modal="true" aria-labelledby="cs-review-title">
-			<h2 class="cs-review-title" id="cs-review-title"><?php esc_html_e( 'Enjoying CookieShift? ⭐', 'cookieshift-consent-management' ); ?></h2>
-			<p class="cs-review-copy"><?php esc_html_e( "If CookieShift is helping you manage cookie consent, we'd love to hear from you.", 'cookieshift-consent-management' ); ?></p>
+			<h2 class="cs-review-title" id="cs-review-title"><?php esc_html_e( 'Enjoying CookieShift? ⭐', 'cookieshift-cookie-consent-banner-compliance-manager' ); ?></h2>
+			<p class="cs-review-copy"><?php esc_html_e( "If CookieShift is helping you manage cookie consent, we'd love to hear from you.", 'cookieshift-cookie-consent-banner-compliance-manager' ); ?></p>
 			<div class="cs-review-actions">
-				<a class="button button-primary" data-cs-review="rate" href="<?php echo esc_url( $review_url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Rate CookieShift', 'cookieshift-consent-management' ); ?></a>
-				<button type="button" class="button" data-cs-review="dismiss"><?php esc_html_e( 'Not now', 'cookieshift-consent-management' ); ?></button>
+				<a class="button button-primary" data-cs-review="rate" href="<?php echo esc_url( $review_url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Rate CookieShift', 'cookieshift-cookie-consent-banner-compliance-manager' ); ?></a>
+				<button type="button" class="button" data-cs-review="dismiss"><?php esc_html_e( 'Not now', 'cookieshift-cookie-consent-banner-compliance-manager' ); ?></button>
 			</div>
 		</div>
 	</div>

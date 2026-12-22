@@ -1,0 +1,412 @@
+/**
+ * CookieShift first-layer consent banner — visual polish only.
+ * Injected after hosted ensurePremiumBannerStyles (banner-theme-bridge.js).
+ *
+ * Scope: Float / Box, Bar, and Modal banner shells + their action buttons.
+ * Preference centre / Cookie Preferences panel is intentionally NOT restyled
+ * here — hosted wording, spacing, and layout remain as-is.
+ */
+
+/* -------------------------------------------------------------------------
+   Foundation (banner shell only — do not restyle pref drawer chrome)
+   ------------------------------------------------------------------------- */
+#cookieshift-banner-root #cookieshift-banner-panel.cookieshift-premium-shell,
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer):not(.cookieshift-premium-shell--prefs-modal):not(.cookieshift-premium-pref-panel),
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer):not(.cookieshift-premium-shell--prefs-modal) button,
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer):not(.cookieshift-premium-shell--prefs-modal) a {
+	font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer):not(.cookieshift-premium-shell--prefs-modal):not(.cookieshift-premium-pref-panel),
+#cookieshift-banner-root #cookieshift-banner-panel.cookieshift-premium-shell {
+	box-sizing: border-box !important;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+
+/* -------------------------------------------------------------------------
+   Type — first-layer banner only
+   ------------------------------------------------------------------------- */
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer):not(.cookieshift-premium-shell--prefs-modal) .cookieshift-premium-title,
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer):not(.cookieshift-premium-shell--prefs-modal) .cookieshift-title,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-title,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-title {
+	margin: 0 0 8px !important;
+	font-size: var(--cookieshift-premium-title-font-size, 17px) !important;
+	line-height: 1.35 !important;
+	font-weight: 700 !important;
+	letter-spacing: -0.01em !important;
+	color: var(--cookieshift-premium-text, #0f172a) !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer):not(.cookieshift-premium-shell--prefs-modal) .cookieshift-premium-desc,
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer):not(.cookieshift-premium-shell--prefs-modal) .cookieshift-description,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-desc,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-description {
+	margin: 0 0 14px !important;
+	font-size: var(--cookieshift-premium-font-size, var(--cookieshift-premium-desc-font-size, 14px)) !important;
+	line-height: 1.55 !important;
+	font-weight: 400 !important;
+	color: var(--cookieshift-premium-muted, var(--cookieshift-premium-text, #475569)) !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-copy,
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-title-row,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-copy,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-title-row {
+	margin-left: 0 !important;
+	margin-right: 0 !important;
+	max-width: 100% !important;
+}
+
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-desc p,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-description p,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-desc-html p {
+	margin: 0 0 0.4em !important;
+	line-height: inherit !important;
+}
+
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-desc p:last-child,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-description p:last-child,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-desc-html p:last-child {
+	margin-bottom: 0 !important;
+}
+
+/* -------------------------------------------------------------------------
+   FLOAT / BOX
+   ------------------------------------------------------------------------- */
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-shell--modal):not(.cookieshift-premium-pref-drawer):not(#cookieshift-prefs-sidebar):not(.cookieshift-premium-shell--prefs-modal):not(.cookieshift-premium-pref-panel),
+#cookieshift-banner-root #cookieshift-banner-panel.cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-shell--modal) {
+	width: var(--cookieshift-premium-banner-max-width, 440px) !important;
+	max-width: min(480px, calc(100vw - 40px)) !important;
+	padding: max(20px, var(--cookieshift-premium-shell-pad, 22px)) !important;
+	border: 1px solid var(--cookieshift-premium-border, rgba(15, 23, 42, 0.1)) !important;
+	border-radius: 6px !important;
+	box-shadow:
+		0 1px 2px rgba(15, 23, 42, 0.04),
+		0 10px 28px rgba(15, 23, 42, 0.1) !important;
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-shell--modal):not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions--stack,
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-shell--modal):not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions[data-button-stack="column"],
+#cookieshift-banner-root #cookieshift-banner-panel:not(.cookieshift-premium-shell--bar) .cookieshift-premium-actions--stack,
+#cookieshift-banner-root #cookieshift-banner-panel:not(.cookieshift-premium-shell--bar) .cookieshift-premium-actions[data-button-stack="column"] {
+	display: grid !important;
+	grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+	gap: 10px !important;
+	width: 100% !important;
+	margin: 0 !important;
+	align-items: stretch !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-shell--modal):not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions--stack .cookieshift-premium-btn--accept,
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-shell--modal):not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions[data-button-stack="column"] .cookieshift-premium-btn--accept,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions--stack .cookieshift-premium-btn--accept,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions[data-button-stack="column"] .cookieshift-premium-btn--accept {
+	grid-column: 1 / -1 !important;
+	width: 100% !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-shell--modal):not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions:not(.cookieshift-premium-actions--stack):not([data-button-stack="column"]),
+#cookieshift-banner-root #cookieshift-banner-panel:not(.cookieshift-premium-shell--bar) .cookieshift-premium-actions:not(.cookieshift-premium-actions--stack):not([data-button-stack="column"]) {
+	display: flex !important;
+	flex-wrap: wrap !important;
+	flex-direction: row !important;
+	align-items: stretch !important;
+	justify-content: flex-start !important;
+	gap: 10px !important;
+	width: 100% !important;
+	margin: 0 !important;
+	grid-template-columns: none !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-shell--modal):not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions:not(.cookieshift-premium-actions--stack) .cookieshift-premium-btn,
+#cookieshift-banner-root #cookieshift-banner-panel:not(.cookieshift-premium-shell--bar) .cookieshift-premium-actions:not(.cookieshift-premium-actions--stack) .cookieshift-premium-btn {
+	width: auto !important;
+	max-width: 100% !important;
+	min-width: 0 !important;
+	flex: 1 1 auto !important;
+	grid-column: auto !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-shell--modal):not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions:not(.cookieshift-premium-actions--stack) .cookieshift-premium-btn--accept,
+#cookieshift-banner-root #cookieshift-banner-panel:not(.cookieshift-premium-shell--bar) .cookieshift-premium-actions:not(.cookieshift-premium-actions--stack) .cookieshift-premium-btn--accept {
+	flex: 1.2 1 auto !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-shell--modal):not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions--stack .cookieshift-premium-btn:not(.cookieshift-premium-btn--accept),
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-shell--modal):not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions[data-button-stack="column"] .cookieshift-premium-btn:not(.cookieshift-premium-btn--accept),
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions--stack .cookieshift-premium-btn:not(.cookieshift-premium-btn--accept),
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions[data-button-stack="column"] .cookieshift-premium-btn:not(.cookieshift-premium-btn--accept) {
+	width: 100% !important;
+	flex: none !important;
+}
+
+/* -------------------------------------------------------------------------
+   MODAL
+   ------------------------------------------------------------------------- */
+#cookieshift-banner-root .cookieshift-premium-shell--modal:not(.cookieshift-premium-pref-drawer):not(.cookieshift-premium-shell--prefs-modal):not(.cookieshift-premium-pref-panel) {
+	width: min(540px, calc(100vw - 48px)) !important;
+	max-width: min(540px, calc(100vw - 48px)) !important;
+	padding: max(22px, var(--cookieshift-premium-shell-pad, 24px)) !important;
+	border: 1px solid var(--cookieshift-premium-border, rgba(15, 23, 42, 0.1)) !important;
+	border-radius: 8px !important;
+	box-shadow:
+		0 2px 4px rgba(15, 23, 42, 0.04),
+		0 20px 48px rgba(15, 23, 42, 0.14) !important;
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell--modal:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-title,
+#cookieshift-banner-root .cookieshift-premium-shell--modal:not(.cookieshift-premium-pref-drawer) .cookieshift-title {
+	font-size: 18px !important;
+	line-height: 1.35 !important;
+	margin-bottom: 10px !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell--modal:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-desc,
+#cookieshift-banner-root .cookieshift-premium-shell--modal:not(.cookieshift-premium-pref-drawer) .cookieshift-description {
+	margin-bottom: 20px !important;
+	font-size: var(--cookieshift-premium-font-size, var(--cookieshift-premium-desc-font-size, 14px)) !important;
+	line-height: 1.6 !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell--modal:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions {
+	display: flex !important;
+	flex-wrap: wrap !important;
+	gap: 12px !important;
+	justify-content: flex-end !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell--modal:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions .cookieshift-premium-btn {
+	flex: 0 1 auto !important;
+	min-width: 110px !important;
+	width: auto !important;
+	max-width: none !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell--modal:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions .cookieshift-premium-btn--accept {
+	flex: 0 1 auto !important;
+	min-width: 128px !important;
+	grid-column: auto !important;
+}
+
+/* -------------------------------------------------------------------------
+   BAR
+   ------------------------------------------------------------------------- */
+#cookieshift-banner-root .cookieshift-premium-shell--bar {
+	width: auto !important;
+	max-width: none !important;
+	border-left: 0 !important;
+	border-right: 0 !important;
+	border-radius: 0 !important;
+	box-shadow:
+		0 -1px 0 rgba(15, 23, 42, 0.08),
+		0 10px 28px rgba(15, 23, 42, 0.08) !important;
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+	padding-top: max(16px, var(--cookieshift-premium-shell-pad, 18px)) !important;
+	padding-bottom: max(16px, var(--cookieshift-premium-shell-pad, 18px)) !important;
+	padding-left: max(20px, var(--cookieshift-premium-shell-pad, 24px)) !important;
+	padding-right: max(20px, var(--cookieshift-premium-shell-pad, 24px)) !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-title,
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-title,
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-title--bar {
+	font-size: var(--cookieshift-premium-title-font-size, 16px) !important;
+	line-height: 1.35 !important;
+	font-weight: 700 !important;
+	margin: 0 0 6px !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-desc,
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-description,
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-desc--bar {
+	margin: 0 !important;
+	font-size: var(--cookieshift-premium-font-size, var(--cookieshift-premium-desc-font-size, 14px)) !important;
+	line-height: 1.5 !important;
+	color: var(--cookieshift-premium-muted, var(--cookieshift-premium-text, #475569)) !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions,
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions--bar {
+	display: flex !important;
+	flex-direction: row !important;
+	flex-wrap: wrap !important;
+	align-items: center !important;
+	justify-content: flex-end !important;
+	gap: 10px !important;
+	width: auto !important;
+	max-width: none !important;
+	margin: 0 !important;
+	grid-template-columns: none !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions .cookieshift-premium-btn,
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions .cookieshift-premium-btn--accept {
+	width: auto !important;
+	max-width: none !important;
+	flex: 0 1 auto !important;
+	min-width: 0 !important;
+	grid-column: auto !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions[data-button-stack="column"],
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions--stack {
+	flex-direction: column !important;
+	align-items: stretch !important;
+	width: 100% !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions[data-button-stack="column"] .cookieshift-premium-btn,
+#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions--stack .cookieshift-premium-btn {
+	width: 100% !important;
+}
+
+/* -------------------------------------------------------------------------
+   BUTTONS — first-layer banner actions only (not preference centre)
+   ------------------------------------------------------------------------- */
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer):not(.cookieshift-premium-shell--prefs-modal):not(.cookieshift-premium-pref-panel) > .cookieshift-premium-actions .cookieshift-premium-btn,
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer):not(.cookieshift-premium-shell--prefs-modal) .cookieshift-premium-actions .cookieshift-premium-btn,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions .cookieshift-premium-btn,
+#cookieshift-banner-root #cookieshift-banner-panel button.cookieshift-premium-btn {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	box-sizing: border-box !important;
+	min-height: 42px !important;
+	height: 42px !important;
+	padding: 0 18px !important;
+	margin: 0 !important;
+	border-radius: 5px !important;
+	font-size: var(--cookieshift-premium-btn-font-size, 13px) !important;
+	line-height: 18px !important;
+	font-weight: 600 !important;
+	letter-spacing: 0 !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+	text-decoration: none !important;
+	cursor: pointer;
+	box-shadow: none !important;
+	filter: none !important;
+	transform: none !important;
+	will-change: auto !important;
+	transition:
+		background-color 140ms ease,
+		border-color 140ms ease,
+		color 140ms ease,
+		opacity 140ms ease !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions .cookieshift-premium-btn--accept,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions .cookieshift-premium-btn--accept {
+	font-weight: 700 !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions .cookieshift-premium-btn:hover,
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions .cookieshift-premium-btn:active,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions .cookieshift-premium-btn:hover,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions .cookieshift-premium-btn:active {
+	box-shadow: none !important;
+	transform: none !important;
+	filter: none !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions .cookieshift-premium-btn:focus,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions .cookieshift-premium-btn:focus {
+	outline: none !important;
+	box-shadow: none !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions .cookieshift-premium-btn:focus-visible,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions .cookieshift-premium-btn:focus-visible {
+	outline: 2px solid var(--cookieshift-premium-primary, var(--cookieshift-premium-theme, #2563eb)) !important;
+	outline-offset: 2px !important;
+	box-shadow: none !important;
+}
+
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions .cookieshift-premium-btn:disabled,
+#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions .cookieshift-premium-btn:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+/* -------------------------------------------------------------------------
+   Dark — first-layer banner shells only
+   ------------------------------------------------------------------------- */
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer):not(.cookieshift-premium-shell--prefs-modal)[data-theme="dark"],
+#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer).is-dark,
+#cookieshift-banner-root [data-cs-theme="dark"] .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer),
+#cookieshift-banner-root.cookieshift-theme-dark .cookieshift-premium-shell:not(.cookieshift-premium-pref-drawer) {
+	box-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.35),
+		0 16px 40px rgba(0, 0, 0, 0.45) !important;
+	border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* -------------------------------------------------------------------------
+   Responsive — first-layer banner only
+   ------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+	#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions,
+	#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions--bar {
+		width: 100% !important;
+		justify-content: flex-start !important;
+	}
+}
+
+@media (max-width: 640px) {
+	#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-pref-drawer):not(.cookieshift-premium-shell--prefs-modal):not(.cookieshift-premium-pref-panel),
+	#cookieshift-banner-root #cookieshift-banner-panel.cookieshift-premium-shell:not(.cookieshift-premium-shell--bar) {
+		width: calc(100vw - 28px) !important;
+		max-width: calc(100vw - 28px) !important;
+		padding: 20px !important;
+	}
+
+	#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-title,
+	#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-title {
+		font-size: var(--cookieshift-premium-title-font-size, 16px) !important;
+	}
+
+	#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions,
+	#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions--stack,
+	#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions[data-button-stack="column"],
+	#cookieshift-banner-root .cookieshift-premium-shell--modal:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions,
+	#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions {
+		display: flex !important;
+		flex-direction: column !important;
+		grid-template-columns: none !important;
+		align-items: stretch !important;
+		gap: 10px !important;
+	}
+
+	#cookieshift-banner-root .cookieshift-premium-shell:not(.cookieshift-premium-shell--bar):not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions .cookieshift-premium-btn,
+	#cookieshift-banner-root .cookieshift-premium-shell--modal:not(.cookieshift-premium-pref-drawer) .cookieshift-premium-actions .cookieshift-premium-btn,
+	#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions .cookieshift-premium-btn {
+		width: 100% !important;
+		min-width: 0 !important;
+		flex: none !important;
+	}
+
+	#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions,
+	#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions--bar {
+		flex-direction: column !important;
+		align-items: stretch !important;
+		width: 100% !important;
+	}
+
+	#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions .cookieshift-premium-btn {
+		width: 100% !important;
+	}
+
+	#cookieshift-banner-root #cookieshift-banner-panel .cookieshift-premium-actions .cookieshift-premium-btn,
+	#cookieshift-banner-root .cookieshift-premium-shell--bar .cookieshift-premium-actions .cookieshift-premium-btn {
+		min-height: 44px !important;
+		height: 44px !important;
+	}
+}

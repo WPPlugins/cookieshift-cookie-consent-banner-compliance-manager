@@ -19,6 +19,12 @@ $cookieshift_options = array(
 	'cookieshift_install_id',
 	'cookieshift_connected_at',
 	'cookieshift_handshake_state',
+	'cookieshift_local_banner_config',
+	'cookieshift_local_cookies',
+	'cookieshift_local_config_dirty',
+	'cookieshift_local_synced_at',
+	'cookieshift_plan_features',
+	'cookieshift_activation_redirect',
 );
 
 foreach ( $cookieshift_options as $cookieshift_option ) {

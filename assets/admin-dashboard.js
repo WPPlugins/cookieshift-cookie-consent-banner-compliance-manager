@@ -12,6 +12,16 @@
 		return value == null || value === "" ? fallback : value;
 	}
 
+	document.addEventListener("click", function (event) {
+		var origin = event.target && event.target.nodeType === 1 ? event.target : event.target && event.target.parentElement;
+		var btn = origin && origin.closest ? origin.closest("[data-cs-open-tab]") : null;
+		if (!btn) return;
+		var tab = btn.getAttribute("data-cs-open-tab");
+		if (!tab) return;
+		var tabBtn = document.querySelector('#cookieshift-tabs [data-tab="' + tab + '"]');
+		if (tabBtn) tabBtn.click();
+	});
+
 	(function () {
 		var connected = !!cfg.isConnected;
 		if (connected) return;

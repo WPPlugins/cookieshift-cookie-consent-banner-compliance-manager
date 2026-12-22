@@ -10,12 +10,23 @@
 	var buttons = Array.prototype.slice.call(tabList.querySelectorAll(".cs-tabs__btn"));
 	var panels = Array.prototype.slice.call(document.querySelectorAll("[data-tab-panel]"));
 	var defaultTab = "dashboard";
-	var validTabs = ["dashboard", "consent-log", "consent-setup", "go-pro", "site-details"];
+	var validTabs = ["dashboard", "consent-log", "consent-setup", "cookie-manager", "go-pro", "site-details"];
+	try {
+		var rawTabs = tabList.getAttribute("data-cs-valid-tabs");
+		if (rawTabs) {
+			var parsed = JSON.parse(rawTabs);
+			if (Array.isArray(parsed) && parsed.length) validTabs = parsed;
+		}
+	} catch (e) {}
 
 	function tabFromHash() {
 		var hash = String(window.location.hash || "").replace(/^#/, "");
 		var base = hash.split("/")[0];
-		return validTabs.indexOf(base) !== -1 ? base : defaultTab;
+		// Hidden / invalid hashes (e.g. connected mode without Consent Setup / Cookie Manager) fall back to dashboard.
+		if (validTabs.indexOf(base) === -1) {
+			return defaultTab;
+		}
+		return base;
 	}
 
 	function setActiveTab(tabId, pushState) {
