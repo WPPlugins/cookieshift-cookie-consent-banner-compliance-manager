@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>CookieShift WP compat harness</title>
+  <script>
+    // Theme-like fragile Maps consumer (mirrors Zozo Nest custom.js assumption).
+    window.__themeMapInits = 0;
+    window.__themeMapErrors = [];
+    window.__gaHits = 0;
+    window.__ytLoads = 0;
+  </script>
+  <!-- Early Maps guard (plugin before-script excerpt: prefs-aware) -->
+  <script>
+(function(){try{if(window.__CS_EARLY_MAPS_GUARD__)return;window.__CS_EARLY_MAPS_GUARD__=1;function isMaps(u){u=String(u||"").toLowerCase();return u.indexOf("maps.googleapis.com/maps/api/js")!==-1||u.indexOf("maps.google.com/maps/api/js")!==-1;}function prefsOk(){try{if(window.CMP_CONSENT&&window.CMP_CONSENT.preferences===true)return true;if(window.CMP&&typeof window.CMP.canRun==="function"&&window.CMP.canRun("preferences"))return true;}catch(e){}return false;}function stop(){try{if(window.__CS_EARLY_MAPS_GUARD_MO__){window.__CS_EARLY_MAPS_GUARD_MO__.disconnect();window.__CS_EARLY_MAPS_GUARD_MO__=null;}}catch(e){}}function mark(el){if(!el||el.tagName!=="SCRIPT")return;if(prefsOk()){stop();return;}if(el.getAttribute("data-cmp-early-deferred")==="1")return;if(el.getAttribute("data-cmp-activated")==="1"||el.getAttribute("data-cmp-executed")==="1"||el.getAttribute("data-cmp-placeholder-activated")==="1")return;var mapHref=el.getAttribute("src")||"";if(!isMaps(mapHref))return;try{var t=el.type||el.getAttribute("type")||"text/javascript";if(String(t).toLowerCase()!=="text/plain")el.setAttribute("data-cmp-original-type",t);el.type="text/plain";el.setAttribute("data-cmp-blocked","1");el.setAttribute("data-cmp-early-deferred","1");el.setAttribute("data-category","preferences");el.setAttribute("data-cmp-category","preferences");}catch(e){}}function scan(){try{if(prefsOk()){stop();return;}var list=document.getElementsByTagName("script");for(var i=0;i<list.length;i++)mark(list[i]);}catch(e){}}scan();if(typeof MutationObserver==="undefined")return;try{var mo=new MutationObserver(function(muts){if(prefsOk()){stop();return;}for(var i=0;i<muts.length;i++){var m=muts[i];if(!m.addedNodes)continue;for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if(!n)continue;if(n.tagName==="SCRIPT")mark(n);else if(n.querySelectorAll){var nested=n.querySelectorAll("script");for(var k=0;k<nested.length;k++)mark(nested[k]);}}}});mo.observe(document.documentElement,{childList:true,subtree:true});window.__CS_EARLY_MAPS_GUARD_MO__=mo;}catch(e2){}}catch(e0){}})();
+  </script>
+  <script
+    id="cookieshift-cmp-js"
+    src="/cmp.js"
+    data-site-id="wp-local-compat-harness"
+    data-api=""
+    crossorigin="anonymous"
+  ></script>
+</head>
+<body>
+  <div class="half-zozonest-map"
+       style="width:320px;height:200px"
+       data-multi-map="true"
+       data-maps='{"a":{"map_latitude":"32.78","map_longitude":"-96.80","map_marker":""}}'
+       data-zoom="12"
+       data-wheel="false"
+       data-custom-style="[]"></div>
+
+  <!-- Server-side Maps placeholder (script_loader_tag equivalent) -->
+  <script type="text/plain"
+          data-cmp-blocked="1"
+          data-cmp-early-deferred="1"
+          data-category="preferences"
+          data-cmp-category="preferences"
+          data-cmp-original-type="text/javascript"
+          id="property-gmap-js"
+          src="https://maps.googleapis.com/maps/api/js?key=fake&amp;libraries=places"></script>
+
+  <!-- Marketing tracker placeholder -->
+  <script type="text/plain"
+          data-category="marketing"
+          data-cmp-category="marketing"
+          id="fake-ga"
+          src="/fixtures/fake-ga.js"></script>
+
+  <!-- YouTube embed (marketing) -->
+  <iframe id="yt"
+          width="320"
+          height="180"
+          src="https://www.youtube.com/embed/dQw4w9WgXcQ"
+          title="yt"></iframe>
+
+  <script>
+    // Simulate theme DCL/jQuery-ready map init without defensive google check.
+    document.addEventListener("DOMContentLoaded", function () {
+      try {
+        if (!window.google || !window.google.maps) {
+          throw new ReferenceError("google is not defined");
+        }
+        window.__themeMapInits += 1;
+        var el = document.querySelector(".half-zozonest-map");
+        if (el && !el.querySelector(".gm-style")) {
+          el.innerHTML = '<div class="gm-style">map-ok</div>';
+        }
+      } catch (err) {
+        window.__themeMapErrors.push(String(err && err.message ? err.message : err));
+      }
+    });
+  </script>
+</body>
+</html>
