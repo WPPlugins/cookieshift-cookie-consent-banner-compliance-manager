@@ -3,7 +3,7 @@
  * Plugin Name: CookieShift – Cookie Consent Banner & Compliance Manager
  * Plugin URI: https://cookieshift.com/
  * Description: Cookie consent banner and compliance manager for WordPress — customizable banners, script control, scanning, and consent analytics.
- * Version: 2.2.0
+ * Version: 2.2.1
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: CookieShift
@@ -69,7 +69,7 @@ if ( defined( 'COOKIESHIFT_PLUGIN_FILE' ) && COOKIESHIFT_PLUGIN_FILE !== __FILE_
 	return;
 }
 
-define( 'COOKIESHIFT_VERSION', '2.2.0' );
+define( 'COOKIESHIFT_VERSION', '2.2.1' );
 define( 'COOKIESHIFT_TEXT_DOMAIN', 'cookieshift-cookie-consent-banner-compliance-manager' );
 define( 'COOKIESHIFT_PLUGIN_FILE', __FILE__ );
 define( 'COOKIESHIFT_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );

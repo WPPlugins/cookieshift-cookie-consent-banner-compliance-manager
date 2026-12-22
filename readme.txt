@@ -4,7 +4,7 @@ Tags: cookie consent, gdpr, ccpa, cookie banner, privacy
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.2.0
+Stable tag: 2.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -324,6 +324,10 @@ Maps API scripts are held until Preferences consent is granted. After consent, t
 3. Dashboard overview when connected — scanning and cloud tools after registration
 
 == Changelog ==
+
+= 2.2.1 =
+* Fix the fatal error on activation by including every required plugin file in the WordPress.org package.
+* Restore admin partials, translations, locale runtime, policy generator, banner assets, and local fonts that were missing from the 2.2.0 download.
 
 = 2.2.0 =
 * Wordpress 7.2 security fixes and Compatability fixes
